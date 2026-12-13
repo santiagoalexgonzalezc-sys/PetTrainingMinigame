@@ -382,6 +382,26 @@ const PetTypes = {
         type: "water",
         baseStats: { hp: 75, attack: 40, defense: 65, speed: 35, special: 50 },
         passive: "Tide Pools - Heals 3% max HP each turn; healing doubles in rain",
+        abilities: [
+            {
+                name: "Tidal Slam",
+                type: "water",
+                cooldown: 4,
+                damageMultiplier: 1.5,
+                recoil: 0.1,
+                description: "A heavy water strike dealing 1.5x damage. The user takes 10% recoil damage."
+            },
+            {
+                name: "Aqua Guard",
+                type: "water",
+                cooldown: 3,
+                shield: true,
+                shieldDuration: 2,
+                shieldPercent: 0.4,
+                healSelf: 0.1,
+                description: "Summons a water barrier, shielding the user for 2 turns (blocks 40% of incoming damage) and healing 10% max HP."
+            }
+        ],
         evolution: ["Aqua Turtle", "Hydro Turtle", "Ocean Guardian"]
     },
     mistFrog: {
@@ -4533,7 +4553,7 @@ useRareXpOrb.style.display = (Economy.inventory.rareXpOrb > 0) ? "inline-block" 
         const enemyHPText = document.getElementById("enemyHPText");
         const log = document.getElementById("battleLog");
         const attackBtn = document.getElementById("attackBtn");
-        const abilityBtn = document.getElementById("abilityBtn");
+        const abilityButtons = document.getElementById("abilityButtons");
         const switchBtn = document.getElementById("switchBtn");
         const catchBtn = document.getElementById("catchBtn");
         const autoStopBtn = document.getElementById("autoExploreStopBtn");
@@ -4581,16 +4601,20 @@ useRareXpOrb.style.display = (Economy.inventory.rareXpOrb > 0) ? "inline-block" 
         
         // Update buttons based on turn
         if (!Exploration.autoExplore.active) {
-            const hasAbility = playerTemplate && playerTemplate.ability;
-            const abilityOnCooldown = BattleSystem.playerAbilityCooldown > 0;
+            const abilities = playerTemplate ? BattleSystem.getPetAbilities() : [];
             
-            if (abilityBtn) {
-                if (hasAbility && !abilityOnCooldown) {
-                    abilityBtn.style.display = BattleSystem.isPlayerTurn ? "inline-block" : "none";
-                    abilityBtn.disabled = !BattleSystem.isPlayerTurn;
-                    abilityBtn.innerText = abilityOnCooldown ? `⏳ ${BattleSystem.playerAbilityCooldown}` : `✨ ${playerTemplate.ability.name}`;
+            if (abilityButtons) {
+                if (abilities.length && BattleSystem.isPlayerTurn) {
+                    abilityButtons.innerHTML = abilities.map(a => {
+                        const cooldown = BattleSystem.getAbilityCooldown(a);
+                        const onCooldown = cooldown > 0;
+                        const label = onCooldown ? `⏳ ${a.name} (${cooldown})` : `✨ ${a.name}`;
+                        return `<button onclick="BattleSystem.useAbility('${a.name}')" ${onCooldown ? "disabled" : ""} class="border-none rounded-xl px-4 py-2.5 ${onCooldown ? "cursor-not-allowed text-white bg-purple-900 opacity-60" : "cursor-pointer text-white bg-purple-800 hover:-translate-y-0.5"} m-1 transition-all duration-150 text-sm">${label}</button>`;
+                    }).join("");
+                    abilityButtons.style.display = "inline-flex";
                 } else {
-                    abilityBtn.style.display = "none";
+                    abilityButtons.innerHTML = "";
+                    abilityButtons.style.display = "none";
                 }
             }
             
@@ -4615,9 +4639,9 @@ useRareXpOrb.style.display = (Economy.inventory.rareXpOrb > 0) ? "inline-block" 
                 attackBtn.disabled = true;
                 attackBtn.style.opacity = "0.5";
             }
-            if (abilityBtn) {
-                abilityBtn.disabled = true;
-                abilityBtn.style.display = "none";
+            if (abilityButtons) {
+                abilityButtons.innerHTML = "";
+                abilityButtons.style.display = "none";
             }
             if (switchBtn) {
                 switchBtn.disabled = true;

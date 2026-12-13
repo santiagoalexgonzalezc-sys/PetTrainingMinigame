@@ -811,6 +811,32 @@ const PetTypes = {
         type: "dragon",
         baseStats: { hp: 80, attack: 64, defense: 55, speed: 42, special: 48 },
         passive: "Strong Jaw - Boosts bite moves",
+        abilities: [
+            {
+                name: "Bog Jaw",
+                type: "dragon",
+                cooldown: 3,
+                damageMultiplier: 1.6,
+                attackDrop: 1,
+                description: "Clamps down with its powerful jaws for 1.6x damage, sapping the enemy's Attack by 1 stage."
+            },
+            {
+                name: "Alpha's Roar",
+                type: "dragon",
+                cooldown: 4,
+                statBuff: "attack",
+                buffStages: 2,
+                description: "A terrifying roar that raises the user's Attack by 2 stages."
+            },
+            {
+                name: "Death Roll",
+                type: "dragon",
+                cooldown: 4,
+                damageMultiplier: 1.9,
+                recoil: 0.25,
+                description: "A devastating rolling tackle for 1.9x damage, taking 25% recoil damage."
+            }
+        ],
         evolution: ["Mud Wader", "Marsh Croc", "Bog Tyrant"]
     },
 
@@ -968,6 +994,35 @@ const PetTypes = {
         type: "poison",
         baseStats: { hp: 78, attack: 50, defense:  55, speed: 40, special: 52 },
         passive: "Corrosion - Acidic strikes ignore half defense",
+        abilities: [
+            {
+                name: "Toxic Slime",
+                type: "poison",
+                cooldown: 3,
+                damageMultiplier: 1.1,
+                poison: true,
+                poisonDuration: 3,
+                description: "Splatters toxic slime for 1.1x damage, poisoning the enemy (10% max HP damage per turn for 3 turns)."
+            },
+            {
+                name: "Noxious Fog",
+                type: "poison",
+                cooldown: 4,
+                confuse: true,
+                confuseChance: 0.5,
+                damageMultiplier: 0.5,
+                description: "Releases a choking fog dealing 0.5x damage with a 50% chance to confuse the enemy (skip their next turn)."
+            },
+            {
+                name: "Corrosive Spray",
+                type: "poison",
+                cooldown: 3,
+                pierceShield: true,
+                damageMultiplier: 1.3,
+                defenseDrop: 1,
+                description: "Sprays corrosive acid for 1.3x damage, ignoring the enemy's shield and corroding their Defense by 1 stage."
+            }
+        ],
         evolution: ["Muck Tadpole", "Bog Toad", "Blight Matriarch"]
     },
 

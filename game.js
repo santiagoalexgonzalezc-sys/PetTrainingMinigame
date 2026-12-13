@@ -363,7 +363,8 @@ const PetTypes = {
         emoji: "🐶",
         type: "fire",
         baseStats: { hp: 70, attack: 50, defense: 45, speed: 55, special: 50 },
-        passive: "Kindling Core - Immune to Fire; absorbs Fire moves for a 1.15x Fire power boost",        abilities: [
+        passive: "Kindling Core - Immune to Fire; absorbs Fire moves for a 1.15x Fire power boost",
+        abilities: [
             {
                 name: "Cinder Pounce",
                 type: "fire",
@@ -398,7 +399,8 @@ const PetTypes = {
         emoji: "🦅",
         type: "fire",
         baseStats: { hp: 68, attack: 58, defense: 42, speed: 62, special: 58 },
-        passive: "Meltdown - Fire damage increases by 1.25x when HP drops below 25%",        abilities: [
+        passive: "Meltdown - Fire damage increases by 1.25x when HP drops below 25%",
+        abilities: [
             {
                 name: "Sky Dive",
                 type: "fire",
@@ -463,7 +465,8 @@ const PetTypes = {
         emoji: "🐸",
         type: "water",
         baseStats: { hp: 70, attack: 45, defense: 50, speed: 55, special: 55 },
-        passive: "Misty Agility - Speed doubles in rain; Water moves gain 10% accuracy",        abilities: [
+        passive: "Misty Agility - Speed doubles in rain; Water moves gain 10% accuracy",
+        abilities: [
             {
                 name: "Bubble Net",
                 type: "water",
@@ -533,7 +536,8 @@ const PetTypes = {
         emoji: "🦀",
         type: "water",
         baseStats: { hp: 70, attack: 55, defense: 60, speed: 38, special: 48 },
-        passive: "Riptide - Water damage increases by 50% when HP is below 25%",        abilities: [
+        passive: "Riptide - Water damage increases by 50% when HP is below 25%",
+        abilities: [
             {
                 name: "Pincer Grip",
                 type: "water",
@@ -572,7 +576,8 @@ const PetTypes = {
         emoji: "🦀",
         type: "fire",
         baseStats: { hp: 65, attack: 60, defense: 52, speed: 40, special: 50 },
-        passive: "Molten Shell - Contact attackers take Fire damage equal to 8% of their max HP",        abilities: [
+        passive: "Molten Shell - Contact attackers take Fire damage equal to 8% of their max HP",
+        abilities: [
             {
                 name: "Molten Claw",
                 type: "fire",
@@ -608,7 +613,8 @@ const PetTypes = {
         emoji: "🐰",
         type: "grass",
         baseStats: { hp: 65, attack: 50, defense: 45, speed: 70, special: 45 },
-        passive: "Bloom Burst - Grass damage increases by 40% when HP is below 25%",        abilities: [
+        passive: "Bloom Burst - Grass damage increases by 40% when HP is below 25%",
+        abilities: [
             {
                 name: "Petal Dance",
                 type: "grass",
@@ -658,7 +664,8 @@ const PetTypes = {
         emoji: "🐻",
         type: "grass",
         baseStats: { hp: 80, attack: 55, defense: 50, speed: 35, special: 45 },
-        passive: "Dense Fur - Reduces Fire and Ice damage by 30%",        abilities: [
+        passive: "Dense Fur - Reduces Fire and Ice damage by 30%",
+        abilities: [
             {
                 name: "Moss Slam",
                 type: "grass",
@@ -761,7 +768,8 @@ const PetTypes = {
         emoji: "🐟",
         type: "electric",
         baseStats: { hp: 70, attack: 50, defense: 45, speed: 65, special: 50 },
-        passive: "Volt Absorb - Heals from Electric moves",        abilities: [
+        passive: "Volt Absorb - Heals from Electric moves",
+        abilities: [
             {
                 name: "Voltaic Arc",
                 type: "electric",
@@ -832,7 +840,8 @@ const PetTypes = {
         emoji: "🐂",
         type: "electric",
         baseStats: { hp: 72, attack: 58, defense: 50, speed: 45, special: 48 },
-        passive: "Static - Paralyzes on contact",        abilities: [
+        passive: "Static - Paralyzes on contact",
+        abilities: [
             {
                 name: "Thunder Charge",
                 type: "electric",
@@ -921,7 +930,8 @@ const PetTypes = {
         emoji: "🦊",
         type: "psychic",
         baseStats: { hp: 68, attack: 45, defense: 42, speed: 65, special: 68 },
-        passive: "Magic Guard - Only takes direct damage",        abilities: [
+        passive: "Magic Guard - Only takes direct damage",
+        abilities: [
             {
                 name: "Star Fall",
                 type: "psychic",
@@ -957,7 +967,8 @@ const PetTypes = {
         emoji: "🙉",
         type: "psychic",
         baseStats: { hp: 68, attack: 45, defense: 45, speed: 58, special: 68 },
-        passive: "Magic Guard - Only takes direct damage",        abilities: [
+        passive: "Magic Guard - Only takes direct damage",
+        abilities: [
             {
                 name: "Telekinetic Slam",
                 type: "psychic",
@@ -1046,7 +1057,8 @@ const PetTypes = {
         emoji: "🦎",
         type: "dragon",
         baseStats: { hp: 70, attack: 55, defense: 45, speed: 50, special: 50 },
-        passive: "Rough Skin - Damages attackers",        abilities: [
+        passive: "Rough Skin - Damages attackers",
+        abilities: [
             {
                 name: "Tail Whip",
                 type: "dragon",
@@ -1256,7 +1268,8 @@ const PetTypes = {
         emoji: "🪲",
         type: "fairy",
         baseStats: { hp: 64, attack: 42, defense: 48, speed: 65, special: 62 },
-        passive: "Shield Dust - Blocks secondary move effects",        abilities: [
+        passive: "Shield Dust - Blocks secondary move effects",
+        abilities: [
             {
                 name: "Solar Flare",
                 type: "fairy",
@@ -1311,7 +1324,8 @@ const PetTypes = {
         emoji: "🦌",
         type: "normal",
         baseStats: { hp: 70, attack: 48, defense: 45, speed: 62, special: 50 },
-        passive: "Run Away - Guaranteed to flee wild battles",        abilities: [
+        passive: "Run Away - Guaranteed to flee wild battles",
+        abilities: [
             {
                 name: "Antler Rush",
                 type: "normal",
@@ -1346,7 +1360,8 @@ const PetTypes = {
         emoji: "🦁",
         type: "normal",
         baseStats: { hp: 75, attack: 60, defense: 48, speed: 55, special: 45 },
-        passive: "Intimidate - Lowers enemy attack on switch",        abilities: [
+        passive: "Intimidate - Lowers enemy attack on switch",
+        abilities: [
             {
                 name: "Savanna Pounce",
                 type: "normal",

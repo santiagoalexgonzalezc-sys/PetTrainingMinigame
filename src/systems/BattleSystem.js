@@ -238,13 +238,24 @@ const BattleSystem = {
     },
 
     regeneratePlayerPet() {
-        const regeneration = EquipmentSystem.getBonus(this.playerPet, "hpRegeneration");
-        if (regeneration <= 0) return;
-
         const template = PetTypes[this.playerPet.typeId];
-        const maxHP = PetManager.calculateMaxHP(template, this.playerPet.level, this.playerPet);
-        const healAmount = Math.max(1, Math.floor(maxHP * regeneration));
-        this.playerPet.currentHP = Math.min(maxHP, this.playerPet.currentHP + healAmount);
+        const maxHP = template ? PetManager.calculateMaxHP(template, this.playerPet.level, this.playerPet) : 0;
+
+        const regeneration = EquipmentSystem.getBonus(this.playerPet, "hpRegeneration");
+        if (regeneration > 0 && maxHP > 0) {
+            const healAmount = Math.max(1, Math.floor(maxHP * regeneration));
+            this.playerPet.currentHP = Math.min(maxHP, this.playerPet.currentHP + healAmount);
+        }
+
+        // Tide Pools - heals 3% max HP each turn
+        if (template && template.passive && template.passive.includes("Tide Pools") && maxHP > 0) {
+            const healAmount = Math.floor(maxHP * 0.03);
+            const actualHeal = Math.min(maxHP, this.playerPet.currentHP + healAmount) - this.playerPet.currentHP;
+            if (actualHeal > 0) {
+                this.playerPet.currentHP += actualHeal;
+                this.addLog(`🌊 ${template.name}'s Tide Pools healed ${actualHeal} HP!`);
+            }
+        }
     },
 
     calculateDamage(attacker, defender) {
@@ -398,6 +409,18 @@ const BattleSystem = {
      
     enemyTurn() {
           if (!this.active || this.isPlayerTurn) return;
+
+          // Tide Pools - enemy passive heal (3% max HP each turn)
+          const enemyTemplate = PetTypes[this.enemyPet.typeId];
+          if (enemyTemplate && enemyTemplate.passive && enemyTemplate.passive.includes("Tide Pools")) {
+              const maxHP = PetManager.calculateMaxHP(enemyTemplate, this.enemyPet.level, this.enemyPet);
+              const healAmount = Math.floor(maxHP * 0.03);
+              const actualHeal = Math.min(maxHP, this.enemyPet.currentHP + healAmount) - this.enemyPet.currentHP;
+              if (actualHeal > 0) {
+                  this.enemyPet.currentHP += actualHeal;
+                  this.addLog(`🌊 ${enemyTemplate.name}'s Tide Pools healed ${actualHeal} HP!`);
+              }
+          }
 
           // Check if enemy is confused
           if (this.confused === "enemy") {

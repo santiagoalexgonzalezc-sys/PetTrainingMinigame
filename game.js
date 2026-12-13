@@ -418,6 +418,33 @@ const PetTypes = {
         type: "water",
         baseStats: { hp: 80, attack: 45, defense: 55, speed: 40, special: 60 },
         passive: "Aqua Vein - Absorbs Water moves; converts 50% of absorbed damage into HP",
+        abilities: [
+            {
+                name: "Tsunami Crash",
+                type: "water",
+                cooldown: 4,
+                damageMultiplier: 1.8,
+                drainPercent: 0.25,
+                description: "Calls down a crushing wave for 1.8x damage, recovering HP equal to 25% of the damage dealt."
+            },
+            {
+                name: "Sonar Pulse",
+                type: "water",
+                cooldown: 3,
+                defenseDrop: 1,
+                description: "Deals water damage and lowers the enemy's Defense by 1 stage."
+            },
+            {
+                name: "Abyssal Guard",
+                type: "water",
+                cooldown: 4,
+                shield: true,
+                shieldDuration: 3,
+                shieldPercent: 0.45,
+                healSelf: 0.15,
+                description: "Summons an abyssal barrier, shielding the user for 3 turns (blocks 45% damage) and healing 15% max HP."
+            }
+        ],
         evolution: ["Wave Whale", "Tsunami Whale", "Leviathan"]
     },
     tidalCrab: {
@@ -476,6 +503,33 @@ const PetTypes = {
         type: "grass",
         baseStats: { hp: 75, attack: 60, defense: 48, speed: 45, special: 45 },
         passive: "Overgrow - Low HP increases Grass damage",
+        abilities: [
+            {
+                name: "Bramble Slam",
+                type: "grass",
+                cooldown: 3,
+                damageMultiplier: 1.4,
+                healSelf: 0.10,
+                description: "Slams the enemy with thorned vines for 1.4x damage and absorbs nutrients to heal 10% max HP."
+            },
+            {
+                name: "Ironhide",
+                type: "grass",
+                cooldown: 3,
+                statBuff: "defense",
+                buffStages: 2,
+                description: "Hardens its hide, raising the user's Defense by 2 stages."
+            },
+            {
+                name: "Spore Puff",
+                type: "grass",
+                cooldown: 3,
+                confuse: true,
+                confuseChance: 0.5,
+                damageMultiplier: 0.8,
+                description: "Releases a cloud of spores dealing 0.8x damage with a 50% chance to leave the enemy drowsy (skip their next turn)."
+            }
+        ],
         evolution: ["Bramble Pig", "Thorn Hog", "Verdant Behemoth"]
     },
 
@@ -486,12 +540,29 @@ const PetTypes = {
         type: "electric",
         baseStats: { hp: 60, attack: 45, defense: 40, speed: 80, special: 55 },
         passive: "Fast feet - 10% of  dodging an attack",
-        ability: {
-            name: "Electric Ball",
-            type: "electric",
-            cooldown: 2,
-            description: "Paralizes enemy, making them lose their turn"
-        },
+        abilities: [
+            {
+                name: "Electric Ball",
+                type: "electric",
+                cooldown: 2,
+                description: "Paralizes enemy, making them lose their turn"
+            },
+            {
+                name: "Thunder Wave",
+                type: "electric",
+                cooldown: 3,
+                speedDrop: 2,
+                description: "Emits a wave of electricity, dealing damage and dropping the enemy speed by 2 stages."
+            },
+            {
+                name: "Charge Up",
+                type: "electric",
+                cooldown: 3,
+                statBuff: "special",
+                buffStages: 2,
+                description: "Stores electric charge, raising the user Special by 2 stages."
+            }
+        ],
         evolution: ["Bolt Mouse", "Volt Mouse", "Thunder Lord"]
     },
     shockEel: {
@@ -508,6 +579,35 @@ const PetTypes = {
         type: "electric",
         baseStats: { hp: 65, attack: 48, defense: 42, speed: 70, special: 55 },
         passive: "Motor Drive - Speed boosts from Electric moves",
+        abilities: [
+            {
+                name: "Thunder Dash",
+                type: "electric",
+                cooldown: 3,
+                damageMultiplier: 1.3,
+                statBuff: "speed",
+                buffStages: 1,
+                description: "Strikes with a thunder-charged dash for 1.3x damage and raises the user's Speed by 1 stage."
+            },
+            {
+                name: "Storm Nest",
+                type: "electric",
+                cooldown: 4,
+                shield: true,
+                shieldDuration: 2,
+                shieldPercent: 0.3,
+                healSelf: 0.1,
+                description: "Nests in a charged storm, shielding the user for 2 turns (blocks 30% damage) and healing 10% max HP."
+            },
+            {
+                name: "Volt Tackle",
+                type: "electric",
+                cooldown: 3,
+                damageMultiplier: 1.5,
+                recoil: 0.15,
+                description: "Launches a reckless electric tackle for 1.5x damage, taking 15% recoil damage."
+            }
+        ],
         evolution: ["Zap Bird", "Storm Bird", "Thunder Hawk"]
     },
     voltageOx: {
@@ -526,14 +626,34 @@ const PetTypes = {
         type: "psychic",
         baseStats: { hp: 65, attack: 40, defense: 45, speed: 60, special: 70 },
         passive: "Synchronize - Shares burn/burning/bleeding status with attacker on contact",
-        ability: {
-            name: "Psychic Burst",
-            type: "psychic",
-            cooldown: 2,
-            description: "Deals special-based damage. 30% chance to confuse the enemy (skip their next turn).",
-            confuse: true,
-            confuseChance: 0.30
-        },
+        abilities: [
+            {
+                name: "Psychic Burst",
+                type: "psychic",
+                cooldown: 2,
+                description: "Deals special-based damage. 30% chance to confuse the enemy (skip their next turn).",
+                confuse: true,
+                confuseChance: 0.30
+            },
+            {
+                name: "Psi Shield",
+                type: "psychic",
+                cooldown: 3,
+                shield: true,
+                shieldDuration: 2,
+                shieldPercent: 0.35,
+                healSelf: 0.05,
+                description: "Projects a psychic barrier, shielding the user for 2 turns (blocks 35% damage) and healing 5% max HP."
+            },
+            {
+                name: "Future Sight",
+                type: "psychic",
+                cooldown: 4,
+                delayedStrike: true,
+                damageMultiplier: 2.0,
+                description: "Locks onto the enemy's next turn, then strikes for 2x damage. The user is vulnerable while focusing."
+            }
+        ],
         evolution: ["Mind Cat", "Psi Cat", "Telepath Master"]
     },
     dreamOwl: {
@@ -576,6 +696,32 @@ const PetTypes = {
         type: "ice",
         baseStats: { hp: 72, attack: 48, defense: 50, speed: 45, special: 55 },
         passive: "Snow Cloak - Evasion in snow",
+        abilities: [
+            {
+                name: "Ice Shard",
+                type: "ice",
+                cooldown: 2,
+                freezeChance: 0.30,
+                description: "Hurls a shard of ice, dealing ice-based special damage with a 30% chance to freeze the enemy (skip their next turn)."
+            },
+            {
+                name: "Hail Shelter",
+                type: "ice",
+                cooldown: 4,
+                shield: true,
+                shieldDuration: 3,
+                shieldPercent: 0.5,
+                description: "Generates a hail barrier, shielding the user for 3 turns (blocks 50% damage)."
+            },
+            {
+                name: "Blizzard",
+                type: "ice",
+                cooldown: 5,
+                pierceShield: true,
+                damageMultiplier: 1.2,
+                description: "Unleashes a freezing storm dealing 1.2x damage to the enemy. Ignores the enemy's shield."
+            }
+        ],
         evolution: ["Frost Penguin", "Glacier Penguin", "Ice Emperor"]
     },
     crystalSeal: {
@@ -724,6 +870,35 @@ const PetTypes = {
         type: "fairy",
         baseStats: { hp: 62, attack: 40, defense: 45, speed: 72, special: 65 },
         passive: "Shield Dust - Blocks secondary move effects",
+        abilities: [
+            {
+                name: "Moonlit Flurry",
+                type: "fairy",
+                cooldown: 3,
+                damageMultiplier: 1.2,
+                drainPercent: 0.4,
+                description: "Swoops in a flurry of moonlit wings for 1.2x damage, recovering HP equal to 40% of the damage dealt."
+            },
+            {
+                name: "Prism Aegis",
+                type: "fairy",
+                cooldown: 4,
+                shield: true,
+                shieldDuration: 2,
+                shieldPercent: 0.35,
+                healSelf: 0.05,
+                description: "Weaves a prism of light around itself, shielding the user for 2 turns (blocks 35% damage) and healing 5% max HP."
+            },
+            {
+                name: "Dazzling Powder",
+                type: "fairy",
+                cooldown: 3,
+                confuse: true,
+                confuseChance: 0.4,
+                damageMultiplier: 0.8,
+                description: "Scatters dazzling dust dealing 0.8x damage with a 40% chance to leave the enemy confused (skip their next turn)."
+            }
+        ],
         evolution: ["Dust Wisp", "Glimmer Moth", "Prism Sovereign"]
     },
     sunstoneBeetle: {

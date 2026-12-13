@@ -25,6 +25,7 @@ const BattleSystem = {
     currentBoss: null,
     bossAbilityUsed: false,
     regrowthUsed: false,
+    pendingAbilityStrike: null,
 
     scheduleBattleAction(action, delay = 1000, allowAfterBattle = false) {
         const battleId = this.battleId;
@@ -152,6 +153,7 @@ const BattleSystem = {
         this.autoExplorePetId = Exploration.autoExplore.petId;
         this.bossAbilityUsed = false;
         this.regrowthUsed = false;
+        this.pendingAbilityStrike = null;
 
         // Determine who goes first by speed
         const playerSpeed = this.playerPet.stats.speed;
@@ -536,6 +538,18 @@ const BattleSystem = {
               }
           }
 
+          // Delayed ability strikes (e.g. Future Sight) land before the enemy attacks
+          if (this.pendingAbilityStrike && this.pendingAbilityStrike.damage > 0) {
+              this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - this.pendingAbilityStrike.damage);
+              this.addLog(`🔮 ${this.pendingAbilityStrike.name} hits ${this.getPetName(this.enemyPet)} for ${this.pendingAbilityStrike.damage} damage!`);
+              this.pendingAbilityStrike = null;
+              if (this.enemyPet.currentHP <= 0) {
+                  UIManager.updateBattleScreen();
+                  this.endBattle(true);
+                  return;
+              }
+          }
+
           this.attack(this.enemyPet, this.playerPet, false);
 
          if (this.playerPet.currentHP <= 0) {
@@ -696,7 +710,7 @@ const BattleSystem = {
           }
       },
 
-    calculateSpecialDamage(attacker, defender, abilityType) {
+    calculateSpecialDamage(attacker, defender, abilityType, ignoreShield = false) {
         const attackerTemplate = PetTypes[attacker.typeId];
         const defenderTemplate = PetTypes[defender.typeId];
         
@@ -740,7 +754,7 @@ const BattleSystem = {
         // Apply shield reduction if defender has active shield
         const defenderIsPlayer = defender === this.playerPet;
         const defenderShield = defenderIsPlayer ? this.shield.player : this.shield.enemy;
-        if (defenderShield.turns > 0) {
+        if (!ignoreShield && defenderShield.turns > 0) {
             damage = Math.floor(damage * (1 - defenderShield.percent));
         }
         damage = this.applyEquipmentDamageReduction(damage, defender);
@@ -1360,6 +1374,625 @@ const BattleSystem = {
                this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
                if (healAmount > 0) {
                    this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Psi Shield implementation (mindCat ability)
+           if (ability.name === "Psi Shield" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+               const healAmount = Math.floor(playerMaxHP * (ability.healSelf || 0));
+               this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               if (healAmount > 0) {
+                   this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Future Sight implementation (mindCat ability) - delayed strike
+           if (ability.name === "Future Sight" && ability.delayedStrike) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.pendingAbilityStrike = { name: ability.name, damage: finalDmg };
+                   this.confused = "player";
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   this.addLog(`${attackerName} used ${ability.name}! ${defenderName} is marked for a devastating strike!`);
+                   this.addLog(`🔮 ${attackerName} is focused and will skip their next turn...`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Thunder Wave implementation (boltMouse ability)
+           if (ability.name === "Thunder Wave" && ability.speedDrop) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - result.damage);
+                   this.enemyStatMods.speed = Math.max(-6, this.enemyStatMods.speed - ability.speedDrop);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${result.damage} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   this.addLog(`⚡ ${defenderName}'s speed was lowered by ${ability.speedDrop} stages!`);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Charge Up implementation (boltMouse ability)
+           if (ability.name === "Charge Up" && ability.statBuff) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               this.playerStatMods[ability.statBuff] = Math.min(6, this.playerStatMods[ability.statBuff] + ability.buffStages);
+               
+               this.addLog(`${attackerName} used ${ability.name}! Its ${ability.statBuff} rose by ${ability.buffStages} stage(s)!`);
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Ice Shard implementation (frostPenguin ability)
+           if (ability.name === "Ice Shard" && ability.freezeChance) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - result.damage);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   if (Math.random() < ability.freezeChance) {
+                       this.confused = "enemy";
+                       this.addLog(`❄️ ${defenderName} is frozen and may skip their next turn!`);
+                   }
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${result.damage} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Hail Shelter implementation (frostPenguin ability)
+           if (ability.name === "Hail Shelter" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Blizzard implementation (frostPenguin ability) - pierces shields
+           if (ability.name === "Blizzard" && ability.pierceShield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type, true);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Tsunami Crash implementation (waveWhale ability) - damage + heal from damage dealt
+           if (ability.name === "Tsunami Crash" && ability.drainPercent) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+                   const healAmount = Math.floor(finalDmg * ability.drainPercent * (1 + EquipmentSystem.getBonus(this.playerPet, "healingBonus")));
+                   this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   if (healAmount > 0) {
+                       this.addLog(`💚 ${attackerName} recovers ${healAmount} HP from the crash!`);
+                   }
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Sonar Pulse implementation (waveWhale ability) - damage + defense debuff
+           if (ability.name === "Sonar Pulse" && ability.defenseDrop) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - result.damage);
+                   this.enemyStatMods.defense = Math.max(-6, this.enemyStatMods.defense - ability.defenseDrop);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${result.damage} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   this.addLog(`📡 ${defenderName}'s defense was lowered by ${ability.defenseDrop} stage(s)!`);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Abyssal Guard implementation (waveWhale ability)
+           if (ability.name === "Abyssal Guard" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+               const healAmount = Math.floor(playerMaxHP * (ability.healSelf || 0));
+               this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               if (healAmount > 0) {
+                   this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Bramble Slam implementation (thornHog ability) - damage + self heal
+           if (ability.name === "Bramble Slam" && ability.damageMultiplier && ability.healSelf) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+                   const healAmount = Math.floor(playerMaxHP * ability.healSelf);
+                   this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   if (healAmount > 0) {
+                       this.addLog(`🌿 ${attackerName} absorbs nutrients and recovers ${healAmount} HP!`);
+                   }
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Ironhide implementation (thornHog ability) - defense buff
+           if (ability.name === "Ironhide" && ability.statBuff) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               this.playerStatMods[ability.statBuff] = Math.min(6, this.playerStatMods[ability.statBuff] + ability.buffStages);
+               
+               this.addLog(`${attackerName} used ${ability.name}! Its ${ability.statBuff} rose by ${ability.buffStages} stage(s)!`);
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Spore Puff implementation (thornHog ability) - damage + confuse
+           if (ability.name === "Spore Puff" && ability.confuse) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * (ability.damageMultiplier || 1));
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   if (Math.random() < ability.confuseChance) {
+                       this.confused = "enemy";
+                       this.addLog(`🧠 ${defenderName} is drowsy from the spores and may skip their next turn!`);
+                   }
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Thunder Dash implementation (zapBird ability) - damage + self speed buff
+           if (ability.name === "Thunder Dash" && ability.statBuff) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   this.playerStatMods[ability.statBuff] = Math.min(6, this.playerStatMods[ability.statBuff] + ability.buffStages);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   this.addLog(`⚡ ${attackerName}'s ${ability.statBuff} rose by ${ability.buffStages} stage(s)!`);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Storm Nest implementation (zapBird ability)
+           if (ability.name === "Storm Nest" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+               const healAmount = Math.floor(playerMaxHP * (ability.healSelf || 0));
+               this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               if (healAmount > 0) {
+                   this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Volt Tackle implementation (zapBird ability) - damage + recoil
+           if (ability.name === "Volt Tackle" && ability.recoil) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const recoilDamage = Math.floor(finalDmg * ability.recoil);
+                   if (recoilDamage > 0) {
+                       this.playerPet.currentHP = Math.max(1, this.playerPet.currentHP - recoilDamage);
+                   }
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   if (recoilDamage > 0) {
+                       this.addLog(`💥 ${attackerName} takes ${recoilDamage} recoil damage!`);
+                   }
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Moonlit Flurry implementation (glimmerMoth ability) - damage + drain
+           if (ability.name === "Moonlit Flurry" && ability.drainPercent) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+                   const healAmount = Math.floor(finalDmg * ability.drainPercent * (1 + EquipmentSystem.getBonus(this.playerPet, "healingBonus")));
+                   this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   if (healAmount > 0) {
+                       this.addLog(`✨ ${attackerName} drinks in moonlight and recovers ${healAmount} HP!`);
+                   }
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Prism Aegis implementation (glimmerMoth ability)
+           if (ability.name === "Prism Aegis" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+               const healAmount = Math.floor(playerMaxHP * (ability.healSelf || 0));
+               this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               if (healAmount > 0) {
+                   this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Dazzling Powder implementation (glimmerMoth ability) - damage + confuse
+           if (ability.name === "Dazzling Powder" && ability.confuse) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * (ability.damageMultiplier || 1));
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   if (Math.random() < ability.confuseChance) {
+                       this.confused = "enemy";
+                       this.addLog(`💫 ${defenderName} is dazzled and may skip their next turn!`);
+                   }
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
                }
                
                this.playerAbilityCooldowns[ability.name] = ability.cooldown;

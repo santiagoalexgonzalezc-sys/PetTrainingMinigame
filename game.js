@@ -4093,6 +4093,12 @@ const UIManager = {
         document.getElementById("petXP").innerText = `XP ${pet.xp}/${xpNeeded}`;
         document.getElementById("petXPFill").style.width = (pet.xp / xpNeeded) * 100 + "%";
         
+        const abilities = template.abilities || (template.ability ? [template.ability] : []);
+        const abilitiesHtml = abilities.length ? `
+            <div class="opacity-90 text-xs mt-2">abilities:</div>
+            ${abilities.map(a => `<div class="opacity-90 text-xs">✨ ${a.name} (${a.type})${a.cooldown ? ` - CD ${a.cooldown}` : ""}: ${a.description || ""}</div>`).join("")}
+        ` : "";
+
         document.getElementById("petStats").innerHTML = `
             <span class="inline-block px-2.5 py-1 rounded-full text-xs m-0.5 ${this.getTypeColorClass(template.type)}">${template.type.toUpperCase()}</span>
             <span class="inline-block px-2.5 py-1 rounded-full text-xs m-0.5 ${this.getTierColorClass(pet.tier)}">${pet.tier}</span>
@@ -4113,6 +4119,7 @@ const UIManager = {
             <div class="opacity-90 text-sm">Special: ${pet.stats.special}</div>
             <br>
             <div class="opacity-90 text-xs">passive: ${template.passive}</div>
+            ${abilitiesHtml}
         `;
         
         const hasSameRaceAlive = PetManager.pets.some(p => String(p.id) !== String(pet.id) && p.typeId === pet.typeId && p.currentHP > 0) ||

@@ -52,6 +52,26 @@
     "type": "water",
     "baseStats": { "hp": 75, "attack": 40, "defense": 65, "speed": 35, "special": 50 },
     "passive": "Tide Pools - Heals 3% max HP each turn; healing doubles in rain",
+    "abilities": [
+      {
+        "name": "Tidal Slam",
+        "type": "water",
+        "cooldown": 4,
+        "damageMultiplier": 1.5,
+        "recoil": 0.1,
+        "description": "A heavy water strike dealing 1.5x damage. The user takes 10% recoil damage."
+      },
+      {
+        "name": "Aqua Guard",
+        "type": "water",
+        "cooldown": 3,
+        "shield": true,
+        "shieldDuration": 2,
+        "shieldPercent": 0.4,
+        "healSelf": 0.1,
+        "description": "Summons a water barrier, shielding the user for 2 turns (blocks 40% of incoming damage) and healing 10% max HP."
+      }
+    ],
     "evolution": ["Aqua Turtle", "Hydro Turtle", "Ocean Guardian"]
   },
   "mistFrog": {

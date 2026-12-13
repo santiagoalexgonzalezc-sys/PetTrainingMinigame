@@ -10,7 +10,7 @@ const BattleSystem = {
     isPlayerTurn: true,
     battleLog: [],
     turnCount: 0,
-    playerAbilityCooldown: 0,
+    playerAbilityCooldowns: {},
     paralyzed: null,
     bleeding: null,
     bleedDamage: 0,
@@ -134,7 +134,7 @@ const BattleSystem = {
         this.playerStatMods = { attack: 0, defense: 0, speed: 0, special: 0 };
         this.enemyStatMods = { attack: 0, defense: 0, speed: 0, special: 0 };
         this.turnCount = 0;
-        this.playerAbilityCooldown = 0;
+        this.playerAbilityCooldowns = {};
         this.paralyzed = null;
         this.bleeding = null;
         this.bleedDamage = 0;
@@ -235,6 +235,17 @@ const BattleSystem = {
     applyEquipmentDamageReduction(damage, defender) {
         const reduction = Math.min(1, EquipmentSystem.getBonus(defender, "damageReduction"));
         return Math.floor(damage * (1 - reduction));
+    },
+
+    getPetAbilities() {
+        const template = PetTypes[this.playerPet?.typeId];
+        if (!template) return [];
+        if (template.abilities) return template.abilities;
+        return template.ability ? [template.ability] : [];
+    },
+
+    getAbilityCooldown(ability) {
+        return this.playerAbilityCooldowns[ability.name] || 0;
     },
 
     regeneratePlayerPet() {
@@ -362,8 +373,10 @@ const BattleSystem = {
          
          this.regeneratePlayerPet();
          this.turnCount++;
-         if (this.playerAbilityCooldown > 0) {
-             this.playerAbilityCooldown--;
+         for (const abilityName in this.playerAbilityCooldowns) {
+             if (this.playerAbilityCooldowns[abilityName] > 0) {
+                 this.playerAbilityCooldowns[abilityName]--;
+             }
          }
          
           // Check if player is confused
@@ -540,9 +553,9 @@ const BattleSystem = {
 
     autoPlayTurn() {
         if (!this.active || !this.isPlayerTurn) return;
-        const template = PetTypes[this.playerPet.typeId];
-        if (template && template.ability && this.playerAbilityCooldown === 0) {
-            this.useAbility();
+        const readyAbility = this.getPetAbilities().find(a => this.getAbilityCooldown(a) === 0);
+        if (readyAbility) {
+            this.useAbility(readyAbility.name);
         } else {
             this.playerTurn();
         }
@@ -735,14 +748,16 @@ const BattleSystem = {
         return { damage, isCrit, typeMult };
     },
 
-    useAbility() {
+    useAbility(abilityName) {
         if (!this.active || !this.isPlayerTurn) return;
         
-        const template = PetTypes[this.playerPet.typeId];
-        if (!template || !template.ability) return;
+        const abilities = this.getPetAbilities();
+        if (!abilities.length) return;
         
-        const ability = template.ability;
-        if (this.playerAbilityCooldown > 0) return;
+        const ability = abilityName
+            ? abilities.find(a => a.name === abilityName)
+            : abilities.find(a => this.getAbilityCooldown(a) === 0);
+        if (!ability || this.getAbilityCooldown(ability) > 0) return;
         this.regeneratePlayerPet();
         
         // Electric Ball implementation
@@ -772,7 +787,7 @@ const BattleSystem = {
                 }
             }
             
-            this.playerAbilityCooldown = ability.cooldown;
+            this.playerAbilityCooldowns[ability.name] = ability.cooldown;
             this.isPlayerTurn = false;
             UIManager.updateBattleScreen();
             
@@ -793,7 +808,7 @@ const BattleSystem = {
          
          // Bleeding Claw implementation
          if (ability.name === "Bleeding Claw" && ability.bleed) {
-             if (this.playerAbilityCooldown > 0) return;
+             if (this.getAbilityCooldown(ability) > 0) return;
              
              const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
              
@@ -824,7 +839,7 @@ const BattleSystem = {
                  }
              }
              
-             this.playerAbilityCooldown = ability.cooldown;
+             this.playerAbilityCooldowns[ability.name] = ability.cooldown;
              this.isPlayerTurn = false;
              UIManager.updateBattleScreen();
              
@@ -833,7 +848,7 @@ const BattleSystem = {
          
         // Fireball implementation (Ember Fox ability)
           if (ability.name === "Fireball" && ability.burn) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               // Fireball damage: special stat + 5 flat
               const specialStat = this.playerPet.stats.special;
@@ -870,7 +885,7 @@ const BattleSystem = {
                   return;
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
               this.isPlayerTurn = false;
               UIManager.updateBattleScreen();
               
@@ -879,7 +894,7 @@ const BattleSystem = {
           
           // Ember Surge implementation (flameCat ability)
           if (ability.name === "Ember Surge" && ability.burn) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
               
@@ -911,7 +926,7 @@ const BattleSystem = {
                   }
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
               this.isPlayerTurn = false;
               UIManager.updateBattleScreen();
               
@@ -920,7 +935,7 @@ const BattleSystem = {
           
           // Psychic Burst implementation (mindCat ability)
           if (ability.name === "Psychic Burst" && ability.confuse) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
               
@@ -952,7 +967,7 @@ const BattleSystem = {
                   }
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
               this.isPlayerTurn = false;
               UIManager.updateBattleScreen();
               
@@ -961,7 +976,7 @@ const BattleSystem = {
           
           // Moonbeam Heal implementation (moonPixie ability)
           if (ability.name === "Moonbeam Heal" && ability.heal) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
               
@@ -995,7 +1010,7 @@ const BattleSystem = {
                   }
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
               this.isPlayerTurn = false;
               UIManager.updateBattleScreen();
               
@@ -1004,7 +1019,7 @@ const BattleSystem = {
           
           // Dragon Rampage implementation (drakeWhelp ability)
           if (ability.name === "Dragon Rampage" && ability.rampage) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
               
@@ -1041,7 +1056,7 @@ const BattleSystem = {
                   }
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
               this.isPlayerTurn = false;
               UIManager.updateBattleScreen();
               
@@ -1050,7 +1065,7 @@ const BattleSystem = {
           
           // Aurora Guard implementation (crystalSeal ability)
           if (ability.name === "Aurora Guard" && ability.shield) {
-              if (this.playerAbilityCooldown > 0) return;
+              if (this.getAbilityCooldown(ability) > 0) return;
               
               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
               
@@ -1080,7 +1095,7 @@ const BattleSystem = {
                   }
               }
               
-              this.playerAbilityCooldown = ability.cooldown;
+              this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1089,7 +1104,7 @@ const BattleSystem = {
            
            // Vine Lash implementation (vineSnake ability)
            if (ability.name === "Vine Lash" && ability.speedDrop) {
-               if (this.playerAbilityCooldown > 0) return;
+               if (this.getAbilityCooldown(ability) > 0) return;
                
                const specialStat = this.playerPet.stats.special;
                const baseDamage = specialStat + 2;
@@ -1119,7 +1134,7 @@ const BattleSystem = {
                    return;
                }
                
-               this.playerAbilityCooldown = ability.cooldown;
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1128,7 +1143,7 @@ const BattleSystem = {
            
            // Hypnosis implementation (dreamOwl ability)
            if (ability.name === "Hypnosis" && ability.confuse) {
-               if (this.playerAbilityCooldown > 0) return;
+               if (this.getAbilityCooldown(ability) > 0) return;
                
                const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
                
@@ -1159,7 +1174,7 @@ const BattleSystem = {
                    }
                }
                
-               this.playerAbilityCooldown = ability.cooldown;
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1168,7 +1183,7 @@ const BattleSystem = {
            
            // Life Drain implementation (duskBat ability)
            if (ability.name === "Life Drain" && ability.heal) {
-               if (this.playerAbilityCooldown > 0) return;
+               if (this.getAbilityCooldown(ability) > 0) return;
                
                const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
                
@@ -1201,7 +1216,7 @@ const BattleSystem = {
                    }
                }
                
-               this.playerAbilityCooldown = ability.cooldown;
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1210,7 +1225,7 @@ const BattleSystem = {
            
            // Fluffy Guard implementation (cloudSheep ability)
            if (ability.name === "Fluffy Guard" && ability.shield) {
-               if (this.playerAbilityCooldown > 0) return;
+               if (this.getAbilityCooldown(ability) > 0) return;
                
                const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
                
@@ -1239,7 +1254,7 @@ const BattleSystem = {
                    }
                }
                
-               this.playerAbilityCooldown = ability.cooldown;
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1248,7 +1263,7 @@ const BattleSystem = {
            
            // Corrosive Bolt implementation (venomAsp ability)
            if (ability.name === "Corrosive Bolt" && ability.poison) {
-               if (this.playerAbilityCooldown > 0) return;
+               if (this.getAbilityCooldown(ability) > 0) return;
                
                const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
                
@@ -1278,7 +1293,76 @@ const BattleSystem = {
                    }
                }
                
-               this.playerAbilityCooldown = ability.cooldown;
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Tidal Slam implementation (aquaTurtle ability)
+           if (ability.name === "Tidal Slam" && ability.recoil) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const result = this.calculateSpecialDamage(this.playerPet, this.enemyPet, ability.type);
+               
+               if (result.dodged) {
+                   this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+               } else {
+                   const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
+                   this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - finalDmg);
+                   
+                   const recoilDamage = Math.floor(finalDmg * ability.recoil);
+                   if (recoilDamage > 0) {
+                       this.playerPet.currentHP = Math.max(1, this.playerPet.currentHP - recoilDamage);
+                   }
+                   
+                   const attackerName = this.getPetName(this.playerPet);
+                   const defenderName = this.getPetName(this.enemyPet);
+                   
+                   let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                   if (result.isCrit) logText += " (CRITICAL!)";
+                   if (result.typeMult > 1) logText += " (Super effective!)";
+                   else if (result.typeMult < 1) logText += " (Not very effective)";
+                   
+                   this.addLog(logText);
+                   if (recoilDamage > 0) {
+                       this.addLog(`💥 ${attackerName} takes ${recoilDamage} recoil damage!`);
+                   }
+                   
+                   if (this.enemyPet.currentHP <= 0) {
+                       UIManager.updateBattleScreen();
+                       this.endBattle(true);
+                       return;
+                   }
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
+               this.isPlayerTurn = false;
+               UIManager.updateBattleScreen();
+               
+               this.scheduleBattleAction(() => this.enemyTurn());
+           }
+           
+           // Aqua Guard implementation (aquaTurtle ability)
+           if (ability.name === "Aqua Guard" && ability.shield) {
+               if (this.getAbilityCooldown(ability) > 0) return;
+               
+               const attackerName = this.getPetName(this.playerPet);
+               
+               this.shield.player = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+               
+               const playerMaxHP = PetManager.calculateMaxHP(PetTypes[this.playerPet.typeId], this.playerPet.level, this.playerPet);
+               const healAmount = Math.floor(playerMaxHP * ability.healSelf);
+               this.playerPet.currentHP = Math.min(playerMaxHP, this.playerPet.currentHP + healAmount);
+               
+               this.addLog(`${attackerName} used ${ability.name}!`);
+               this.addLog(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+               if (healAmount > 0) {
+                   this.addLog(`💚 ${attackerName} recovered ${healAmount} HP!`);
+               }
+               
+               this.playerAbilityCooldowns[ability.name] = ability.cooldown;
                this.isPlayerTurn = false;
                UIManager.updateBattleScreen();
                
@@ -1458,7 +1542,7 @@ const BattleSystem = {
                 prestigeLevel: this.enemyPet.prestigeLevel || 0,
                 hp: `${this.enemyPet.currentHP}/${opponentMaxHP ?? "unknown"}`,
                 stats: { ...(this.enemyPet.stats || {}) },
-                ability: opponentTemplate?.ability || null,
+                abilities: opponentTemplate?.abilities || (opponentTemplate?.ability ? [opponentTemplate.ability] : []),
                 passives: opponentTemplate?.passive || [],
                 equipment,
                 battleType: this.isBossBattle ? "Boss battle" : "Wild battle",

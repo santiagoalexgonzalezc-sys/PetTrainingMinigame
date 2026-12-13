@@ -363,7 +363,8 @@ const PetTypes = {
         emoji: "🐶",
         type: "fire",
         baseStats: { hp: 70, attack: 50, defense: 45, speed: 55, special: 50 },
-        passive: "Kindling Core - Immune to Fire; absorbs Fire moves for a 1.15x Fire power boost",        abilities: [
+        passive: "Kindling Core - Immune to Fire; absorbs Fire moves for a 1.15x Fire power boost",
+        abilities: [
             {
                 name: "Cinder Pounce",
                 type: "fire",
@@ -398,7 +399,8 @@ const PetTypes = {
         emoji: "🦅",
         type: "fire",
         baseStats: { hp: 68, attack: 58, defense: 42, speed: 62, special: 58 },
-        passive: "Meltdown - Fire damage increases by 1.25x when HP drops below 25%",        abilities: [
+        passive: "Meltdown - Fire damage increases by 1.25x when HP drops below 25%",
+        abilities: [
             {
                 name: "Sky Dive",
                 type: "fire",
@@ -463,7 +465,8 @@ const PetTypes = {
         emoji: "🐸",
         type: "water",
         baseStats: { hp: 70, attack: 45, defense: 50, speed: 55, special: 55 },
-        passive: "Misty Agility - Speed doubles in rain; Water moves gain 10% accuracy",        abilities: [
+        passive: "Misty Agility - Speed doubles in rain; Water moves gain 10% accuracy",
+        abilities: [
             {
                 name: "Bubble Net",
                 type: "water",
@@ -533,7 +536,8 @@ const PetTypes = {
         emoji: "🦀",
         type: "water",
         baseStats: { hp: 70, attack: 55, defense: 60, speed: 38, special: 48 },
-        passive: "Riptide - Water damage increases by 50% when HP is below 25%",        abilities: [
+        passive: "Riptide - Water damage increases by 50% when HP is below 25%",
+        abilities: [
             {
                 name: "Pincer Grip",
                 type: "water",
@@ -572,7 +576,8 @@ const PetTypes = {
         emoji: "🦀",
         type: "fire",
         baseStats: { hp: 65, attack: 60, defense: 52, speed: 40, special: 50 },
-        passive: "Molten Shell - Contact attackers take Fire damage equal to 8% of their max HP",        abilities: [
+        passive: "Molten Shell - Contact attackers take Fire damage equal to 8% of their max HP",
+        abilities: [
             {
                 name: "Molten Claw",
                 type: "fire",
@@ -608,7 +613,8 @@ const PetTypes = {
         emoji: "🐰",
         type: "grass",
         baseStats: { hp: 65, attack: 50, defense: 45, speed: 70, special: 45 },
-        passive: "Bloom Burst - Grass damage increases by 40% when HP is below 25%",        abilities: [
+        passive: "Bloom Burst - Grass damage increases by 40% when HP is below 25%",
+        abilities: [
             {
                 name: "Petal Dance",
                 type: "grass",
@@ -658,7 +664,8 @@ const PetTypes = {
         emoji: "🐻",
         type: "grass",
         baseStats: { hp: 80, attack: 55, defense: 50, speed: 35, special: 45 },
-        passive: "Dense Fur - Reduces Fire and Ice damage by 30%",        abilities: [
+        passive: "Dense Fur - Reduces Fire and Ice damage by 30%",
+        abilities: [
             {
                 name: "Moss Slam",
                 type: "grass",
@@ -761,7 +768,8 @@ const PetTypes = {
         emoji: "🐟",
         type: "electric",
         baseStats: { hp: 70, attack: 50, defense: 45, speed: 65, special: 50 },
-        passive: "Volt Absorb - Heals from Electric moves",        abilities: [
+        passive: "Volt Absorb - Heals from Electric moves",
+        abilities: [
             {
                 name: "Voltaic Arc",
                 type: "electric",
@@ -832,7 +840,8 @@ const PetTypes = {
         emoji: "🐂",
         type: "electric",
         baseStats: { hp: 72, attack: 58, defense: 50, speed: 45, special: 48 },
-        passive: "Static - Paralyzes on contact",        abilities: [
+        passive: "Static - Paralyzes on contact",
+        abilities: [
             {
                 name: "Thunder Charge",
                 type: "electric",
@@ -921,7 +930,8 @@ const PetTypes = {
         emoji: "🦊",
         type: "psychic",
         baseStats: { hp: 68, attack: 45, defense: 42, speed: 65, special: 68 },
-        passive: "Magic Guard - Only takes direct damage",        abilities: [
+        passive: "Magic Guard - Only takes direct damage",
+        abilities: [
             {
                 name: "Star Fall",
                 type: "psychic",
@@ -957,7 +967,8 @@ const PetTypes = {
         emoji: "🙉",
         type: "psychic",
         baseStats: { hp: 68, attack: 45, defense: 45, speed: 58, special: 68 },
-        passive: "Magic Guard - Only takes direct damage",        abilities: [
+        passive: "Magic Guard - Only takes direct damage",
+        abilities: [
             {
                 name: "Telekinetic Slam",
                 type: "psychic",
@@ -1046,7 +1057,8 @@ const PetTypes = {
         emoji: "🦎",
         type: "dragon",
         baseStats: { hp: 70, attack: 55, defense: 45, speed: 50, special: 50 },
-        passive: "Rough Skin - Damages attackers",        abilities: [
+        passive: "Rough Skin - Damages attackers",
+        abilities: [
             {
                 name: "Tail Whip",
                 type: "dragon",
@@ -1256,7 +1268,8 @@ const PetTypes = {
         emoji: "🪲",
         type: "fairy",
         baseStats: { hp: 64, attack: 42, defense: 48, speed: 65, special: 62 },
-        passive: "Shield Dust - Blocks secondary move effects",        abilities: [
+        passive: "Shield Dust - Blocks secondary move effects",
+        abilities: [
             {
                 name: "Solar Flare",
                 type: "fairy",
@@ -1311,7 +1324,8 @@ const PetTypes = {
         emoji: "🦌",
         type: "normal",
         baseStats: { hp: 70, attack: 48, defense: 45, speed: 62, special: 50 },
-        passive: "Run Away - Guaranteed to flee wild battles",        abilities: [
+        passive: "Run Away - Guaranteed to flee wild battles",
+        abilities: [
             {
                 name: "Antler Rush",
                 type: "normal",
@@ -1346,7 +1360,8 @@ const PetTypes = {
         emoji: "🦁",
         type: "normal",
         baseStats: { hp: 75, attack: 60, defense: 48, speed: 55, special: 45 },
-        passive: "Intimidate - Lowers enemy attack on switch",        abilities: [
+        passive: "Intimidate - Lowers enemy attack on switch",
+        abilities: [
             {
                 name: "Savanna Pounce",
                 type: "normal",
@@ -4014,13 +4029,16 @@ const UIManager = {
         const container = document.getElementById("profileCollection");
         if (!container) return;
 
+        const bossTypeIds = new Set(Object.values(BossSystem.bosses).map(boss => boss.typeId));
+        const collectibleTypes = Object.entries(PetTypes).filter(([typeId]) => !bossTypeIds.has(typeId));
+
         // Get all unique pet types owned
         const ownedTypes = new Set();
         PetManager.pets.forEach(pet => ownedTypes.add(pet.typeId));
         PetManager.storage.forEach(pet => ownedTypes.add(pet.typeId));
         
-        const totalTypes = Object.keys(PetTypes).length;
-        const ownedCount = ownedTypes.size;
+        const totalTypes = collectibleTypes.length;
+        const ownedCount = collectibleTypes.filter(([typeId]) => ownedTypes.has(typeId)).length;
         const percentage = Math.round((ownedCount / totalTypes) * 100);
 
         container.innerHTML = `
@@ -4032,10 +4050,10 @@ const UIManager = {
                 </div>
             </div>
             <div class="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-                ${Object.entries(PetTypes).map(([typeId, template]) => {
+                ${collectibleTypes.map(([typeId, template]) => {
                     const owned = ownedTypes.has(typeId);
                     return `
-                        <div class="p-2 rounded-lg text-center border-2 ${owned ? "bg-green-900/30 border-green-600" : "bg-gray-700/50 border-gray-600 opacity-50"}" title="${template.name} - ${template.type}">
+                        <div onclick="UIManager.showPetDetail('${typeId}')" class="p-2 rounded-lg text-center border-2 cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/20 ${owned ? "bg-green-900/30 border-green-600" : "bg-gray-700/50 border-gray-600 opacity-50"}" title="${template.name} - ${template.type}">
                             <div class="text-xl">${template.emoji}</div>
                             <div class="text-xs mt-1">${owned ? "✓" : "?"}</div>
                         </div>
@@ -4043,6 +4061,67 @@ const UIManager = {
                 }).join("")}
             </div>
         `;
+    },
+
+    showPetDetail(typeId) {
+        const template = PetTypes[typeId];
+        if (!template) return;
+
+        const ownedPets = [...PetManager.pets, ...PetManager.storage].filter(p => p.typeId === typeId);
+        const abilities = template.abilities || (template.ability ? [template.ability] : []);
+
+        let ownedHtml = "";
+        if (ownedPets.length > 0) {
+            const best = ownedPets.reduce((a, b) => TeamPowerSystem.calculatePetPower(a) >= TeamPowerSystem.calculatePetPower(b) ? a : b);
+            ownedHtml = `
+                <div class="bg-green-900/30 border border-green-600 rounded-xl p-3 mb-4 text-sm">
+                    <div class="font-bold text-green-300">✓ Collected (${ownedPets.length})</div>
+                    <div class="opacity-80 mt-1">Best: Lv ${best.level} ${best.tier}${best.shiny ? " ✨" : ""} ${PetManager.getEvolution(best)}</div>
+                </div>
+            `;
+        } else {
+            ownedHtml = `<div class="bg-gray-700/50 border border-gray-600 rounded-xl p-3 mb-4 text-sm opacity-70">✗ Not collected yet</div>`;
+        }
+
+        document.getElementById("petDetailTitle").innerHTML = `${template.emoji} ${template.name}`;
+        document.getElementById("petDetailContent").innerHTML = `
+            <div class="flex flex-wrap gap-2 mb-4">
+                <span class="inline-block px-2.5 py-1 rounded-full text-xs ${this.getTypeColorClass(template.type)}">${template.type.toUpperCase()}</span>
+            </div>
+            ${ownedHtml}
+            <div class="mb-4">
+                <div class="text-xs opacity-60 uppercase tracking-wide mb-1">Evolution</div>
+                <div class="text-sm">${(template.evolution || [template.name]).join(" → ")}</div>
+            </div>
+            <div class="mb-4">
+                <div class="text-xs opacity-60 uppercase tracking-wide mb-1">Base Stats</div>
+                <div class="grid grid-cols-5 gap-2 text-center text-sm">
+                    <div><div class="opacity-60 text-xs">HP</div><div class="font-bold">${template.baseStats.hp}</div></div>
+                    <div><div class="opacity-60 text-xs">ATK</div><div class="font-bold">${template.baseStats.attack}</div></div>
+                    <div><div class="opacity-60 text-xs">DEF</div><div class="font-bold">${template.baseStats.defense}</div></div>
+                    <div><div class="opacity-60 text-xs">SPD</div><div class="font-bold">${template.baseStats.speed}</div></div>
+                    <div><div class="opacity-60 text-xs">SPC</div><div class="font-bold">${template.baseStats.special}</div></div>
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="text-xs opacity-60 uppercase tracking-wide mb-1">Passive</div>
+                <div class="text-sm opacity-90">${template.passive || "None"}</div>
+            </div>
+            <div>
+                <div class="text-xs opacity-60 uppercase tracking-wide mb-1">Abilities</div>
+                ${abilities.length ? abilities.map(a => `
+                    <div class="bg-white/5 rounded-xl p-3 mb-2 text-sm">
+                        <div class="font-bold">✨ ${a.name} <span class="opacity-60 font-normal">(${a.type})${a.cooldown ? ` · CD ${a.cooldown}` : ""}</span></div>
+                        <div class="opacity-80 mt-1">${a.description || ""}</div>
+                    </div>
+                `).join("") : '<div class="text-sm opacity-60">No abilities</div>'}
+            </div>
+        `;
+        document.getElementById("petDetailOverlay").classList.remove("hidden");
+    },
+
+    hidePetDetail() {
+        document.getElementById("petDetailOverlay").classList.add("hidden");
     },
 
     // === PET RENDERING ===
@@ -4967,7 +5046,8 @@ useRareXpOrb.style.display = (Economy.inventory.rareXpOrb > 0) ? "inline-block" 
             if (this.collectionFilter === 'missing' && isCollected) continue;
 
             const card = document.createElement("div");
-            card.className = `bg-white/10 rounded-xl p-4 text-center ${isCollected ? 'border-2 border-green-400' : 'border-2 border-gray-600 opacity-60'}`;
+            card.className = `bg-white/10 rounded-xl p-4 text-center cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/15 ${isCollected ? 'border-2 border-green-400' : 'border-2 border-gray-600 opacity-60'}`;
+            card.onclick = () => this.showPetDetail(typeId);
             
             const bestPet = this.getBestPetOfType(typeId);
             const bestStats = bestPet ? this.getBestPetStats(bestPet, template) : null;

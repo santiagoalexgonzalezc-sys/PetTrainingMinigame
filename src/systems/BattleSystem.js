@@ -26,6 +26,8 @@ const BattleSystem = {
     bossAbilityUsed: false,
     regrowthUsed: false,
     pendingAbilityStrike: null,
+    enemyAbilityCooldowns: {},
+    weather: "clear",
 
     scheduleBattleAction(action, delay = 1000, allowAfterBattle = false) {
         const battleId = this.battleId;
@@ -120,7 +122,7 @@ const BattleSystem = {
                 Exploration.autoExplore.active = false;
                 BattleSystem.autoExploreActive = false;
                 BattleSystem.autoExplorePetId = null;
-                this.showToast("Auto-explore pet not found or fainted!");
+                UIManager.showToast("Auto-explore pet not found or fainted!");
                 UIManager.showScreen("mainScreen");
                 return;
             }
@@ -154,13 +156,17 @@ const BattleSystem = {
         this.bossAbilityUsed = false;
         this.regrowthUsed = false;
         this.pendingAbilityStrike = null;
+        this.enemyAbilityCooldowns = {};
+        this.weather = this.rollWeather();
 
         // Determine who goes first by speed
         const playerSpeed = this.playerPet.stats.speed;
         const enemySpeed = this.enemyPet.stats.speed;
         this.isPlayerTurn = playerSpeed >= enemySpeed;
-        
+        this.applyWeatherEffects();
+
         this.addLog(`Battle started! ${this.getPetName(this.playerPet)} vs ${this.getPetName(this.enemyPet)}`);
+        this.addLog(`Weather: ${this.weatherName()}!`);
         if (!this.isPlayerTurn) {
             this.addLog("Enemy attacks first!");
         }
@@ -207,6 +213,46 @@ const BattleSystem = {
         return true;
     },
 
+    rollWeather() {
+        const zoneId = Exploration.currentFloor?.zoneId;
+        const pools = {
+            ocean: ["rain", "rain", "rain", "clear", "sun"],
+            lake: ["rain", "rain", "clear", "sun", "hail"],
+            swamp: ["rain", "rain", "clear", "hail", "snow"],
+            toxicMarsh: ["rain", "rain", "clear", "hail", "snow"],
+            volcano: ["sun", "sun", "sun", "clear", "hail"],
+            desert: ["sun", "sun", "clear", "hail", "snow"],
+            mountain: ["hail", "snow", "clear", "rain"],
+            cave: ["hail", "snow", "clear", "sun"],
+            sky: ["hail", "clear", "rain", "sun", "snow"],
+            darkforest: ["snow", "clear", "rain"]
+        };
+        const pool = pools[zoneId] || ["clear", "clear", "clear", "clear", "rain", "sun", "hail", "snow"];
+        return pool[Math.floor(Math.random() * pool.length)];
+    },
+
+    weatherName() {
+        return { clear: "Clear Skies", rain: "Rain", sun: "Sunshine", hail: "Hail", snow: "Snowfall" }[this.weather] || "Clear Skies";
+    },
+
+    applyWeatherEffects() {
+        const triggers = [
+            { weather: "rain", passive: "Speed doubles in rain" },
+            { weather: "hail", passive: "Speed doubles in hail" },
+            { weather: "sun", passive: "Speed doubles in sunlight" }
+        ];
+        for (const { weather, passive } of triggers) {
+            if (this.weather !== weather) continue;
+            for (const [pet, mods] of [[this.playerPet, this.playerStatMods], [this.enemyPet, this.enemyStatMods]]) {
+                const template = PetTypes[pet.typeId];
+                if (template?.passive?.includes(passive) && mods.speed < 6) {
+                    mods.speed = Math.min(6, mods.speed + 1);
+                    this.addLog(`🌦️ ${this.getPetName(pet)}'s weather passive activated! (+1 Speed)`);
+                }
+            }
+        }
+    },
+
     getPetName(pet) {
         return PetManager.getEvolution(pet);
     },
@@ -226,7 +272,8 @@ const BattleSystem = {
     getEquipmentEvasionChance(pet) {
         const template = PetTypes[pet.typeId];
         const passiveEvasion = template?.passive?.includes("Fast feet") ? 0.1 : 0;
-        return Math.min(1, passiveEvasion + EquipmentSystem.getBonus(pet, "evasion"));
+        const snowCloak = template?.passive?.includes("Snow Cloak") && this.weather === "snow" ? 0.1 : 0;
+        return Math.min(1, passiveEvasion + snowCloak + EquipmentSystem.getBonus(pet, "evasion"));
     },
 
     shouldDodge(pet) {
@@ -260,9 +307,9 @@ const BattleSystem = {
             this.playerPet.currentHP = Math.min(maxHP, this.playerPet.currentHP + healAmount);
         }
 
-        // Tide Pools - heals 3% max HP each turn
+        // Tide Pools - heals 3% max HP each turn (doubled in rain)
         if (template && template.passive && template.passive.includes("Tide Pools") && maxHP > 0) {
-            const healAmount = Math.floor(maxHP * 0.03);
+            const healAmount = Math.floor(maxHP * (this.weather === "rain" ? 0.06 : 0.03));
             const actualHeal = Math.min(maxHP, this.playerPet.currentHP + healAmount) - this.playerPet.currentHP;
             if (actualHeal > 0) {
                 this.playerPet.currentHP += actualHeal;
@@ -316,7 +363,13 @@ const BattleSystem = {
         // Apply passive multiplier
         const passiveMultiplier = PassiveSystem.getPassiveMultiplier(attacker, defender);
         damage = Math.floor(damage * passiveMultiplier);
-        
+
+        // Weather effects on fire-type attacks
+        if (attackerTemplate.type === "fire") {
+            if (this.weather === "sun") damage = Math.floor(damage * 1.15);
+            else if (this.weather === "rain") damage = Math.floor(damage * 0.85);
+        }
+
         // Reduce all damage by 75% for fairer battles
         damage = Math.floor(damage * 0.25);
         
@@ -391,6 +444,18 @@ const BattleSystem = {
               return;
           }
           
+          // Delayed strikes from the enemy land before the player acts
+          if (this.pendingAbilityStrike && this.pendingAbilityStrike.side === "enemy" && this.pendingAbilityStrike.damage > 0) {
+              this.playerPet.currentHP = Math.max(0, this.playerPet.currentHP - this.pendingAbilityStrike.damage);
+              this.addLog(`🔮 ${this.pendingAbilityStrike.name} hits ${this.getPetName(this.playerPet)} for ${this.pendingAbilityStrike.damage} damage!`);
+              this.pendingAbilityStrike = null;
+              if (this.playerPet.currentHP <= 0) {
+                  UIManager.updateBattleScreen();
+                  this.endBattle(false);
+                  return;
+              }
+          }
+
           this.attack(this.playerPet, this.enemyPet, true);
          
          if (this.enemyPet.currentHP <= 0) {
@@ -429,11 +494,17 @@ const BattleSystem = {
           const enemyTemplate = PetTypes[this.enemyPet.typeId];
           if (enemyTemplate && enemyTemplate.passive && enemyTemplate.passive.includes("Tide Pools")) {
               const maxHP = PetManager.calculateMaxHP(enemyTemplate, this.enemyPet.level, this.enemyPet);
-              const healAmount = Math.floor(maxHP * 0.03);
+              const healAmount = Math.floor(maxHP * (this.weather === "rain" ? 0.06 : 0.03));
               const actualHeal = Math.min(maxHP, this.enemyPet.currentHP + healAmount) - this.enemyPet.currentHP;
               if (actualHeal > 0) {
                   this.enemyPet.currentHP += actualHeal;
                   this.addLog(`🌊 ${enemyTemplate.name}'s Tide Pools healed ${actualHeal} HP!`);
+              }
+          }
+
+          for (const abilityName in this.enemyAbilityCooldowns) {
+              if (this.enemyAbilityCooldowns[abilityName] > 0) {
+                  this.enemyAbilityCooldowns[abilityName]--;
               }
           }
 
@@ -539,7 +610,7 @@ const BattleSystem = {
           }
 
           // Delayed ability strikes (e.g. Future Sight) land before the enemy attacks
-          if (this.pendingAbilityStrike && this.pendingAbilityStrike.damage > 0) {
+          if (this.pendingAbilityStrike && this.pendingAbilityStrike.side !== "enemy" && this.pendingAbilityStrike.damage > 0) {
               this.enemyPet.currentHP = Math.max(0, this.enemyPet.currentHP - this.pendingAbilityStrike.damage);
               this.addLog(`🔮 ${this.pendingAbilityStrike.name} hits ${this.getPetName(this.enemyPet)} for ${this.pendingAbilityStrike.damage} damage!`);
               this.pendingAbilityStrike = null;
@@ -550,7 +621,19 @@ const BattleSystem = {
               }
           }
 
-          this.attack(this.enemyPet, this.playerPet, false);
+          // Wild pets can use their abilities (bosses use their dedicated logic above)
+          let enemyUsedAbility = false;
+          if (!this.isBossBattle) {
+              const readyEnemyAbility = this.getEnemyPetAbilities().find(a => (this.enemyAbilityCooldowns[a.name] || 0) === 0);
+              if (readyEnemyAbility && Math.random() < 0.65) {
+                  this.useEnemyAbility(readyEnemyAbility);
+                  enemyUsedAbility = true;
+              }
+          }
+
+          if (!enemyUsedAbility) {
+              this.attack(this.enemyPet, this.playerPet, false);
+          }
 
          if (this.playerPet.currentHP <= 0) {
              this.endBattle(false);
@@ -749,6 +832,12 @@ const BattleSystem = {
         damage = Math.floor(damage * (0.85 + Math.random() * 0.15));
         const passiveMultiplier = PassiveSystem.getPassiveMultiplier(attacker, defender);
         damage = Math.floor(damage * passiveMultiplier);
+
+        // Weather effects on fire-type attacks
+        if (attackerTemplate.type === "fire") {
+            if (this.weather === "sun") damage = Math.floor(damage * 1.15);
+            else if (this.weather === "rain") damage = Math.floor(damage * 0.85);
+        }
         damage = Math.floor(damage * 0.25);
         
         // Apply shield reduction if defender has active shield
@@ -1418,7 +1507,7 @@ const BattleSystem = {
                    this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
                } else {
                    const finalDmg = Math.floor(result.damage * ability.damageMultiplier);
-                   this.pendingAbilityStrike = { name: ability.name, damage: finalDmg };
+                   this.pendingAbilityStrike = { name: ability.name, damage: finalDmg, side: "player" };
                    this.confused = "player";
                    
                    const attackerName = this.getPetName(this.playerPet);
@@ -2225,6 +2314,113 @@ const BattleSystem = {
            }
        },
 
+    getEnemyPetAbilities() {
+        const template = PetTypes[this.enemyPet?.typeId];
+        if (!template) return [];
+        if (template.abilities) return template.abilities;
+        return template.ability ? [template.ability] : [];
+    },
+
+    useEnemyAbility(ability) {
+        const template = PetTypes[this.enemyPet.typeId];
+        const enemyMaxHP = PetManager.calculateMaxHP(template, this.enemyPet.level, this.enemyPet);
+        const attackerName = this.getPetName(this.enemyPet);
+        const defenderName = this.getPetName(this.playerPet);
+        const attackFlags = ["damageMultiplier", "recoil", "drainPercent", "attackDrop", "defenseDrop", "speedDrop", "confuse", "freezeChance", "poison", "bleed", "burn", "delayedStrike", "pierceShield"];
+        const dealsDamage = attackFlags.some(flag => ability[flag] !== undefined && ability[flag] !== false && ability[flag] !== 0);
+        const effectLogs = [];
+
+        if (dealsDamage) {
+            const result = this.calculateSpecialDamage(this.enemyPet, this.playerPet, ability.type, ability.pierceShield === true);
+            if (result.dodged) {
+                this.addLog(`${result.dodgerName} dodged ${ability.name}!`);
+            } else {
+                const finalDmg = Math.floor(result.damage * (ability.damageMultiplier || 1));
+                if (ability.delayedStrike) {
+                    this.pendingAbilityStrike = { name: ability.name, damage: finalDmg, side: "enemy" };
+                    this.confused = "enemy";
+                    effectLogs.push(`${attackerName} used ${ability.name}! ${defenderName} is marked for a devastating strike!`);
+                    effectLogs.push(`🔮 ${attackerName} is focused and will skip their next turn...`);
+                } else {
+                    this.playerPet.currentHP = Math.max(0, this.playerPet.currentHP - finalDmg);
+
+                    let logText = `${attackerName} used ${ability.name}! Deals ${finalDmg} damage to ${defenderName}`;
+                    if (result.isCrit) logText += " (CRITICAL!)";
+                    if (result.typeMult > 1) logText += " (Super effective!)";
+                    else if (result.typeMult < 1) logText += " (Not very effective)";
+                    effectLogs.push(logText);
+
+                    if (ability.recoil) {
+                        const recoilDamage = Math.floor(finalDmg * ability.recoil);
+                        if (recoilDamage > 0) {
+                            this.enemyPet.currentHP = Math.max(1, this.enemyPet.currentHP - recoilDamage);
+                            effectLogs.push(`💥 ${attackerName} takes ${recoilDamage} recoil damage!`);
+                        }
+                    }
+                    if (ability.drainPercent) {
+                        const healAmount = Math.floor(finalDmg * ability.drainPercent * (1 + EquipmentSystem.getBonus(this.enemyPet, "healingBonus")));
+                        this.enemyPet.currentHP = Math.min(enemyMaxHP, this.enemyPet.currentHP + healAmount);
+                        if (healAmount > 0) effectLogs.push(`💚 ${attackerName} recovers ${healAmount} HP!`);
+                    }
+                    if (ability.attackDrop) {
+                        this.playerStatMods.attack = Math.max(-6, this.playerStatMods.attack - ability.attackDrop);
+                        effectLogs.push(`📉 ${defenderName}'s attack was lowered by ${ability.attackDrop} stage(s)!`);
+                    }
+                    if (ability.defenseDrop) {
+                        this.playerStatMods.defense = Math.max(-6, this.playerStatMods.defense - ability.defenseDrop);
+                        effectLogs.push(`📉 ${defenderName}'s defense was lowered by ${ability.defenseDrop} stage(s)!`);
+                    }
+                    if (ability.speedDrop) {
+                        const stages = typeof ability.speedDrop === "number" ? ability.speedDrop : 1;
+                        this.playerStatMods.speed = Math.max(-6, this.playerStatMods.speed - stages);
+                        effectLogs.push(`📉 ${defenderName}'s speed was lowered by ${stages} stage(s)!`);
+                    }
+                    if (ability.confuse && Math.random() < ability.confuseChance) {
+                        this.confused = "player";
+                        effectLogs.push(`🧠 ${defenderName} is confused and may skip their next turn!`);
+                    }
+                    if (ability.freezeChance && Math.random() < ability.freezeChance) {
+                        this.confused = "player";
+                        effectLogs.push(`❄️ ${defenderName} is frozen and may skip their next turn!`);
+                    }
+                    if (ability.poison) {
+                        this.poisoned = "player";
+                        this.poisonDuration.player = ability.poisonDuration || 3;
+                        effectLogs.push(`☠️ ${defenderName} is now poisoned for ${this.poisonDuration.player} turns!`);
+                    }
+                    if (ability.bleed) {
+                        this.bleeding = "player";
+                        this.bleedDamage = finalDmg;
+                        effectLogs.push(`🩸 ${defenderName} is now bleeding!`);
+                    }
+                    if (ability.burn) {
+                        this.burning = "player";
+                        this.burnDamage = finalDmg;
+                        this.burnDuration.player = ability.burnDuration || 3;
+                        effectLogs.push(`🔥 ${defenderName} is now burning for ${this.burnDuration.player} turns!`);
+                    }
+                }
+            }
+        }
+
+        if (ability.shield) {
+            this.shield.enemy = { turns: ability.shieldDuration, percent: ability.shieldPercent };
+            effectLogs.push(`🛡️ ${attackerName} is now shielded for ${ability.shieldDuration} turns (blocks ${Math.floor(ability.shieldPercent * 100)}% damage)!`);
+        }
+        if (ability.statBuff) {
+            this.enemyStatMods[ability.statBuff] = Math.min(6, this.enemyStatMods[ability.statBuff] + ability.buffStages);
+            effectLogs.push(`⚡ ${attackerName}'s ${ability.statBuff} rose by ${ability.buffStages} stage(s)!`);
+        }
+        if (ability.healSelf) {
+            const healAmount = Math.floor(enemyMaxHP * ability.healSelf);
+            this.enemyPet.currentHP = Math.min(enemyMaxHP, this.enemyPet.currentHP + healAmount);
+            if (healAmount > 0) effectLogs.push(`💚 ${attackerName} recovered ${healAmount} HP!`);
+        }
+
+        effectLogs.forEach(text => this.addLog(text));
+        this.enemyAbilityCooldowns[ability.name] = ability.cooldown;
+    },
+
     executeGenericAbility(ability) {
         const template = PetTypes[this.playerPet.typeId];
         const playerMaxHP = PetManager.calculateMaxHP(template, this.playerPet.level, this.playerPet);
@@ -2242,7 +2438,7 @@ const BattleSystem = {
             } else {
                 const finalDmg = Math.floor(result.damage * (ability.damageMultiplier || 1));
                 if (ability.delayedStrike) {
-                    this.pendingAbilityStrike = { name: ability.name, damage: finalDmg };
+                    this.pendingAbilityStrike = { name: ability.name, damage: finalDmg, side: "player" };
                     this.confused = "player";
                     effectLogs.push(`${attackerName} used ${ability.name}! ${defenderName} is marked for a devastating strike!`);
                     effectLogs.push(`🔮 ${attackerName} is focused and will skip their next turn...`);

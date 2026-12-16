@@ -7,6 +7,44 @@ const PetManager = {
     maxTotalPets: 300,
     petIdCounter: 0,
 
+    natures: [
+        { id: "hardy", name: "Hardy", up: null, down: null },
+        { id: "lonely", name: "Lonely", up: "attack", down: "defense" },
+        { id: "brave", name: "Brave", up: "attack", down: "speed" },
+        { id: "adamant", name: "Adamant", up: "attack", down: "special" },
+        { id: "bold", name: "Bold", up: "defense", down: "attack" },
+        { id: "calm", name: "Calm", up: "defense", down: "speed" },
+        { id: "hasty", name: "Hasty", up: "speed", down: "defense" },
+        { id: "jolly", name: "Jolly", up: "speed", down: "special" },
+        { id: "timid", name: "Timid", up: "speed", down: "attack" },
+        { id: "modest", name: "Modest", up: "special", down: "attack" },
+        { id: "mild", name: "Mild", up: "special", down: "defense" },
+        { id: "quiet", name: "Quiet", up: "special", down: "speed" },
+        { id: "rash", name: "Rash", up: "special", down: "defense" }
+    ],
+
+    randomNature() {
+        const nature = this.natures[Math.floor(Math.random() * this.natures.length)];
+        return { id: nature.id, name: nature.name, up: nature.up, down: nature.down };
+    },
+
+    natureLabel(pet) {
+        const nature = pet?.nature;
+        if (!nature || (!nature.up && !nature.down)) return nature?.name || "Unknown";
+        const abbr = { hp: "HP", attack: "ATK", defense: "DEF", speed: "SPD", special: "SPC" };
+        const parts = [];
+        if (nature.up) parts.push(`+${abbr[nature.up] || nature.up}`);
+        if (nature.down) parts.push(`-${abbr[nature.down] || nature.down}`);
+        return `${nature.name} (${parts.join(" ")})`;
+    },
+
+    applyNature(value, stat, nature) {
+        if (!nature) return value;
+        if (nature.up === stat) return Math.floor(value * 1.1);
+        if (nature.down === stat) return Math.floor(value * 0.9);
+        return value;
+    },
+
     createPet(typeId, level = 1, options = {}) {
         const template = PetTypes[typeId];
         if (!template) return null;
@@ -33,6 +71,7 @@ const PetManager = {
             levelBonusStats: { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 },
             shiny: shiny,
             shinyBonus: shinyBonus,
+            nature: options.nature || this.randomNature(),
             tier: tier,
             tierBonus: this.calculateTierBonus(tier),
             equipmentSlots: { weapon: null, armor: null, ring: null }
@@ -77,7 +116,7 @@ const PetManager = {
             }
         }
         
-        return base + bonus + levelBonus + shinyBonus + tierBonus + equipHP;
+        return this.applyNature(base + bonus + levelBonus + shinyBonus + tierBonus + equipHP, "hp", pet?.nature);
     },
 
     calculateStats(template, level, pet) {
@@ -101,7 +140,7 @@ const PetManager = {
                 }
             }
             
-            stats[stat] = base + bonus + levelBonus + shinyBonus + tierBonus + equipStat;
+            stats[stat] = this.applyNature(base + bonus + levelBonus + shinyBonus + tierBonus + equipStat, stat, pet?.nature);
         }
         return stats;
     },

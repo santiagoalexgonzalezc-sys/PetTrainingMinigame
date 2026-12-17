@@ -50,13 +50,14 @@ const DataManager = {
             PetManager.pets = data.pets || [];
             PetManager.storage = data.storage || [];
             Economy.money = data.money || 100;
-            Economy.inventory = data.inventory || { basicBall: 5, potion: 3, tierStone: 0, xpOrb: 0, rareXpOrb: 0, precisionGuide: 0, focusIncense: 0, woodStick: 0, rock: 0, leather: 0, ore: 0, herbs: 0, crystal: 0, darkRock: 0, gem: 0, bossKey: 0, dragonScale: 0, phoenixFeather: 0, abyssalPearl: 0, ancientRoot: 0, stormEssence: 0, shadowEssence: 0, prismShard: 0, venomSac: 0, titaniumPlate: 0, mithrilThread: 0, frostCrystal: 0, shadowCloth: 0, thunderShard: 0, natureEssence: 0, obsidianBlade: 0, starMetal: 0, phoenixEmber: 0, tidalGem: 0, stormCore: 0, abyssalStone: 0, prismLens: 0, toxicFang: 0, spiritOrb: 0, ancientRune: 0, soulFragment: 0, timeDust: 0, eternalEssence: 0, voidCrystal: 0, celestialDust: 0, fireEssence: 0, waterOrb: 0, grassSeed: 0, electricSpark: 0, iceShard: 0, poisonVial: 0, darkFragment: 0, fairyDust: 0, psychicGem: 0, groundStone: 0, flyingFeather: 0, ghostEssence: 0, bugShell: 0, steelIngot: 0, fightingBand: 0, magicCrystal: 0, ancientScroll: 0, mysticRune: 0, starFragment: 0, moonStone: 0, sunStone: 0, thunderStone: 0, waterStone: 0, fireStone: 0, leafStone: 0, monsterHorn: 0, beastFur: 0, snakeScale: 0, birdWing: 0, wolfFang: 0, bearClaw: 0, spiderSilk: 0, turtleShell: 0, goldNugget: 0, silverOre: 0, platinumBar: 0, diamond: 0, ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0, chaosOrb: 0, timeCrystal: 0, soulStone: 0, divineFeather: 0, voidEssence: 0 };
+            Economy.inventory = data.inventory || { basicBall: 5, potion: 3, tierStone: 0, xpOrb: 0, rareXpOrb: 0, precisionGuide: 0, focusIncense: 0, woodStick: 0, rock: 0, leather: 0, ore: 0, herbs: 0, crystal: 0, darkRock: 0, gem: 0, bossKey: 0, dragonScale: 0, phoenixFeather: 0, abyssalPearl: 0, ancientRoot: 0, stormEssence: 0, shadowEssence: 0, prismShard: 0, venomSac: 0, titaniumPlate: 0, mithrilThread: 0, frostCrystal: 0, shadowCloth: 0, thunderShard: 0, natureEssence: 0, obsidianBlade: 0, starMetal: 0, phoenixEmber: 0, tidalGem: 0, stormCore: 0, abyssalStone: 0, prismLens: 0, toxicFang: 0, spiritOrb: 0, ancientRune: 0, soulFragment: 0, timeDust: 0, eternalEssence: 0, voidCrystal: 0, celestialDust: 0, fireEssence: 0, waterOrb: 0, grassSeed: 0, electricSpark: 0, iceShard: 0, poisonVial: 0, darkFragment: 0, fairyDust: 0, psychicGem: 0, groundStone: 0, flyingFeather: 0, ghostEssence: 0, bugShell: 0, steelIngot: 0, fightingBand: 0, magicCrystal: 0, ancientScroll: 0, mysticRune: 0, starFragment: 0, moonStone: 0, sunStone: 0, thunderStone: 0, waterStone: 0, fireStone: 0, leafStone: 0, monsterHorn: 0, beastFur: 0, snakeScale: 0, birdWing: 0, wolfFang: 0, bearClaw: 0, spiderSilk: 0, turtleShell: 0, goldNugget: 0, silverOre: 0, platinumBar: 0, diamond: 0, ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0, chaosOrb: 0, timeCrystal: 0, soulStone: 0, divineFeather: 0, voidEssence: 0, natureTonic: 0 };
             PetManager.pets.forEach(p => {
                 if (p.prestigeLevel === undefined) p.prestigeLevel = 0;
                 if (p.bonusStats === undefined) p.bonusStats = { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 };
                 if (p.levelBonusStats === undefined) p.levelBonusStats = { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 };
                 if (p.shiny === undefined) p.shiny = false;
                 if (p.shinyBonus === undefined) p.shinyBonus = { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 };
+                if (!p.nature) p.nature = PetManager.randomNature();
                 if (!Array.isArray(p.equipment)) {
                     if (p.equipment && typeof p.equipment === "string") {
                         p.equipment = [p.equipment];
@@ -88,6 +89,7 @@ const DataManager = {
                 if (p.levelBonusStats === undefined) p.levelBonusStats = { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 };
                 if (p.shiny === undefined) p.shiny = false;
                 if (p.shinyBonus === undefined) p.shinyBonus = { hp: 0, attack: 0, defense: 0, speed: 0, special: 0 };
+                if (!p.nature) p.nature = PetManager.randomNature();
                 if (!Array.isArray(p.equipment)) {
                     if (p.equipment && typeof p.equipment === "string") {
                         p.equipment = [p.equipment];
@@ -1656,7 +1658,8 @@ const Economy = {
         timeCrystal: 0,
         soulStone: 0,
         divineFeather: 0,
-        voidEssence: 0
+        voidEssence: 0,
+        natureTonic: 0
     },
     shopItems: {
         greatBall: { name: "Great Ball", price: 150, type: "catch", power: 2 },
@@ -1682,7 +1685,8 @@ const Economy = {
         thunderStone: { name: "Thunder Stone", price: 500, type: "evolution", power: 1 },
         leafStone: { name: "Leaf Stone", price: 500, type: "evolution", power: 1 },
         moonStone: { name: "Moon Stone", price: 500, type: "evolution", power: 1 },
-        sunStone: { name: "Sun Stone", price: 500, type: "evolution", power: 1 }
+        sunStone: { name: "Sun Stone", price: 500, type: "evolution", power: 1 },
+        natureTonic: { name: "Nature Tonic", price: 300, type: "nature", power: 1 }
     },
 
     getItem(itemId) {
@@ -1739,6 +1743,12 @@ const Economy = {
             pet.currentHP = Math.min(maxHP, pet.currentHP + Math.floor(totalPower * (1 + healingBonus)));
         } else if (item.type === "xp") {
             PetManager.gainXP(pet, totalPower);
+        } else if (item.type === "nature") {
+            pet.nature = PetManager.randomNature();
+            const template = PetTypes[pet.typeId];
+            pet.stats = PetManager.calculateStats(template, pet.level, pet);
+            const newMaxHP = PetManager.calculateMaxHP(template, pet.level, pet);
+            pet.currentHP = Math.min(pet.currentHP, newMaxHP);
         } else if (item.type === "training") {
             if (itemId === "precisionGuide") {
                 TrainingSystem.guaranteedPerfectNextStop = true;
@@ -3337,6 +3347,7 @@ const CraftingSystem = {
         greatBall:    { name: "Great Ball",    outputQty: 1, cost: { woodStick: 8, ore: 4, rock: 3 } },
         ultraBall:    { name: "Ultra Ball",    outputQty: 1, cost: { woodStick: 10, ore: 6, rock: 4 } },
         potion:       { name: "Potion",        outputQty: 1, cost: { herbs: 3, woodStick: 2 } },
+        natureTonic: { name: "Nature Tonic", outputQty: 1, cost: { herbs: 4, crystal: 2 } },
         superPotion:  { name: "Super Potion",  outputQty: 1, cost: { herbs: 8, leather: 4, ore: 3 } },
         hyperPotion:  { name: "Hyper Potion",  outputQty: 1, cost: { herbs: 15, leather: 8, crystal: 3 } },
         xpOrb:        { name: "XP Orb",        outputQty: 1, cost: { herbs: 5, crystal: 3 } },
@@ -4077,6 +4088,7 @@ const UIManager = {
                 <div class="bg-green-900/30 border border-green-600 rounded-xl p-3 mb-4 text-sm">
                     <div class="font-bold text-green-300">✓ Collected (${ownedPets.length})</div>
                     <div class="opacity-80 mt-1">Best: Lv ${best.level} ${best.tier}${best.shiny ? " ✨" : ""} ${PetManager.getEvolution(best)}</div>
+                    <div class="opacity-80 mt-1">Nature: ${PetManager.natureLabel(best)}</div>
                 </div>
             `;
         } else {
@@ -4834,6 +4846,7 @@ const UIManager = {
             <div class="opacity-90 text-sm">Special: ${pet.stats.special}</div>
             <br>
             <div class="opacity-90 text-xs">passive: ${template.passive}</div>
+            <div class="opacity-90 text-xs">Nature: ${PetManager.natureLabel(pet)}</div>
             ${abilitiesHtml}
         `;
         
@@ -5569,7 +5582,7 @@ useRareXpOrb.style.display = (Economy.inventory.rareXpOrb > 0) ? "inline-block" 
             card.innerHTML = `
                 <div class="absolute top-1 right-1 bg-red-400 rounded-full w-6 h-6 text-xs leading-6">${count}</div>
                 <h4>${item.name}</h4>
-                ${item.type === "heal" || item.type === "xp" || item.type === "training" ? `<button onclick="UIManager.useItemForPet('${itemId}')" class="border-none rounded-xl px-4 py-2.5 cursor-pointer text-white bg-blue-800 m-1 transition-all duration-150 text-sm hover:-translate-y-0.5">Use</button>` : ""}
+                ${item.type === "heal" || item.type === "xp" || item.type === "training" || item.type === "nature" ? `<button onclick="UIManager.useItemForPet('${itemId}')" class="border-none rounded-xl px-4 py-2.5 cursor-pointer text-white bg-blue-800 m-1 transition-all duration-150 text-sm hover:-translate-y-0.5">Use</button>` : ""}
                 ${Economy.isEquipment(itemId) ? `<button onclick="UIManager.equipPet('${itemId}')" class="border-none rounded-xl px-4 py-2.5 cursor-pointer text-white bg-green-800 m-1 transition-all duration-150 text-sm hover:-translate-y-0.5">Equip</button>` : ""}
             `;
             grid.appendChild(card);

@@ -2604,14 +2604,29 @@ const BattleSystem = {
                 this.addLog(`⬆ Player Level Up! Now level ${PlayerSystem.level}`);
             }
             
-            // Update actual player pet with full XP
+            // Winner gets half the pet XP; the other half is split among the rest of the party
             const actualPet = PetManager.pets.find(p => String(p.id) === String(this.playerPet.id));
+            const winnerXP = Math.floor(petXPReward / 2);
+            const partyPool = petXPReward - winnerXP;
             if (actualPet) {
                 const oldMaxHP = PetManager.calculateMaxHP(PetTypes[actualPet.typeId], actualPet.level, actualPet);
                 const hpPercent = this.playerPet.currentHP / oldMaxHP;
-                PetManager.gainXP(actualPet, petXPReward);
+                PetManager.gainXP(actualPet, winnerXP);
                 const newMaxHP = PetManager.calculateMaxHP(PetTypes[actualPet.typeId], actualPet.level, actualPet);
                 actualPet.currentHP = Math.floor(newMaxHP * hpPercent);
+            }
+
+            const otherPartyPets = PetManager.pets.filter(p => actualPet && String(p.id) !== String(actualPet.id));
+            if (otherPartyPets.length > 0) {
+                const shareEach = Math.floor(partyPool / otherPartyPets.length);
+                if (shareEach > 0) {
+                    for (const partyPet of otherPartyPets) {
+                        PetManager.gainXP(partyPet, shareEach);
+                    }
+                    this.addLog(`👥 Party share: +${shareEach} XP to ${otherPartyPets.length} teammate(s)!`);
+                }
+            } else if (actualPet && partyPool > 0) {
+                PetManager.gainXP(actualPet, partyPool);
             }
             
             Economy.money += moneyReward;

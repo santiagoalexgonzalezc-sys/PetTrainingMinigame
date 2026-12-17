@@ -206,5 +206,39 @@ assert(sawEnemyStrike, `enemy used a delayed strike (guard=${guard})`);
 assert(strikeResolved || !BattleSystem.active, 'enemy delayed strike resolved and damaged player (or battle ended)');
 console.log(`  sawEnemyStrike=${sawEnemyStrike} strikeResolved=${strikeResolved} turns=${guard}`);
 
+// ============ TEST 5: victory XP split ============
+console.log('\n== Victory XP split ==');
+// Spy on gainXP
+const xpCalls = [];
+const origGainXP = PetManager.gainXP.bind(PetManager);
+PetManager.gainXP = function (pet, amount) { xpCalls.push({ id: pet.id, amount }); return origGainXP(pet, amount); };
+
+// Synchronous scheduling again for a quick forced win
+BattleSystem.scheduleBattleAction = function (action) { action(); return 0; };
+
+const winner = PetManager.createPet('aquaTurtle', 30);
+const mate1 = PetManager.createPet('sparkDog', 10);
+const mate2 = PetManager.createPet('mindCat', 10);
+PetManager.pets = [winner, mate1, mate2];
+PetManager.selectedPet = winner;
+Exploration.autoExplore.petId = winner.id;
+const weakEnemy = PetManager.createPet('sparkDog', 1);
+weakEnemy.currentHP = 1; // ensure quick win
+winner.currentHP = PetManager.calculateMaxHP(PetTypes.aquaTurtle, 30, winner);
+PetManager.battleId++;
+BattleSystem.startBattle(winner, weakEnemy);
+
+const expectedTotal = Math.floor(weakEnemy.level * 20); // xpMultiplier = 1 (no equip)
+const winnerGot = xpCalls.filter(c => c.id === winner.id).reduce((a, b) => a + b.amount, 0);
+const mate1Got = xpCalls.filter(c => c.id === mate1.id).reduce((a, b) => a + b.amount, 0);
+const mate2Got = xpCalls.filter(c => c.id === mate2.id).reduce((a, b) => a + b.amount, 0);
+const expectedWinner = Math.floor(expectedTotal / 2);
+const expectedShare = Math.floor((expectedTotal - expectedWinner) / 2);
+console.log(`  total=${expectedTotal} winner=${winnerGot} (exp ${expectedWinner}) mate1=${mate1Got} mate2=${mate2Got} (exp ${expectedShare})`);
+assert(BattleSystem.active === false, 'battle finished');
+assert(winnerGot === expectedWinner, `winner got half XP (${winnerGot} == ${expectedWinner})`);
+assert(mate1Got === expectedShare && mate2Got === expectedShare, `other half split between 2 party pets (${mate1Got}+${mate2Got})`);
+PetManager.gainXP = origGainXP;
+
 console.log(`\n${failures === 0 ? 'ALL TESTS PASSED' : failures + ' FAILURES'}`);
 process.exit(failures === 0 ? 0 : 1);
